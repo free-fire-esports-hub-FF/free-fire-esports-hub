@@ -1,0 +1,2 @@
+import Link from "next/link";import { TeamProfileForm } from "@/components/profile-forms";
+export default function CreateTeam(){return <main className="min-h-screen bg-[#080711] px-5 py-10 text-white"><div className="mx-auto max-w-4xl"><Link href="/dashboard" className="text-sm text-violet-300">← Dashboard</Link><h1 className="mt-7 text-4xl font-black">CREATE YOUR TEAM</h1><p className="mb-8 mt-2 text-sm text-zinc-400">Set up your team identity and recruitment status.</p><div className="glass rounded-2xl p-6"><TeamProfileForm/></div></div></main>}
