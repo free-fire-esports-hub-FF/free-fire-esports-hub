@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/create-team/layout,_N_T_/create-team/page,_N_T_/create-team"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/ebfdaa72b528369920cf3d9bec95fe099bf4d4fad0d370132bd55188085014e7/$/create-team",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/create-team/page"
+    },
+    "isFallback": false
+  }
+}
