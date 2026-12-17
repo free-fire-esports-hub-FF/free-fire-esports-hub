@@ -23,6 +23,11 @@ create table public.profiles (
 create table public.players (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null unique references public.profiles(id) on delete cascade,
+  full_name text,
+  country text,
+  city text,
+  contact_number text,
+  tournament_experience text,
   in_game_name text not null,
   free_fire_uid text unique,
   age smallint check (age between 13 and 99),
