@@ -24,8 +24,10 @@ export function PlayerProfileForm() {
   const [countries, setCountries] = useState<Country[]>([]);
   const [countryCode, setCountryCode] = useState("");
   const [countryQuery, setCountryQuery] = useState("");
+  const [countryOpen, setCountryOpen] = useState(false);
   const [cityOptions, setCityOptions] = useState<string[]>([]);
   const [cityQuery, setCityQuery] = useState("");
+  const [cityOpen, setCityOpen] = useState(false);
   const [cityLoading, setCityLoading] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<any>(null);
@@ -37,12 +39,12 @@ export function PlayerProfileForm() {
 
   const filteredCountries = useMemo(() => {
     const q = countryQuery.trim().toLowerCase();
-    return countries.filter(c => c.name.toLowerCase().includes(q)).slice(0, 12);
+    return countries.filter(c => c.name.toLowerCase().startsWith(q)).slice(0, 12);
   }, [countries, countryQuery]);
 
   const filteredCities = useMemo(() => {
     const q = cityQuery.trim().toLowerCase();
-    return cityOptions.filter(c => c.toLowerCase().includes(q)).slice(0, 15);
+    return cityOptions.filter(c => c.toLowerCase().startsWith(q)).slice(0, 15);
   }, [cityOptions, cityQuery]);
 
   useEffect(() => {
@@ -178,46 +180,82 @@ export function PlayerProfileForm() {
           <Input label="Full Name" name="full_name" placeholder="Enter your full name" required />
         </div>
 
-        <label className="block space-y-2 text-sm text-zinc-300">
-          <span>Search Country *</span>
+        <div className="relative space-y-2 text-sm text-zinc-300">
+          <label htmlFor="country-search"><span>Search Country *</span></label>
           <input
+            id="country-search"
             className={field}
-            list="country-options"
             value={countryQuery}
-            placeholder="Type country name..."
+            placeholder="Type first letter to search countries..."
+            autoComplete="off"
+            onFocus={() => setCountryOpen(true)}
             onChange={e => {
               const value = e.target.value;
               setCountryQuery(value);
-              const match = countries.find(c => c.name.toLowerCase() === value.trim().toLowerCase());
-              setCountryCode(match?.code ?? "");
+              setCountryCode("");
+              setCountryOpen(true);
             }}
             required
           />
-          <datalist id="country-options">
-            {filteredCountries.map(c => <option key={c.code} value={c.name} />)}
-          </datalist>
+          {countryOpen && countryQuery.trim() && (
+            <div className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-violet-500/40 bg-[#171126] p-1 shadow-2xl">
+              {filteredCountries.length ? filteredCountries.map(c => (
+                <button
+                  type="button"
+                  key={c.code}
+                  onClick={() => {
+                    setCountryCode(c.code);
+                    setCountryQuery(c.name);
+                    setCountryOpen(false);
+                  }}
+                  className="block w-full rounded-lg px-3 py-2.5 text-left text-white hover:bg-violet-700"
+                >
+                  {c.name}
+                </button>
+              )) : <p className="p-3 text-zinc-400">No country found.</p>}
+            </div>
+          )}
           {selectedCountry && <span className="block text-xs text-violet-300">Selected: {selectedCountry.name}</span>}
-        </label>
+        </div>
 
-        <label className="block space-y-2 text-sm text-zinc-300">
-          <span>Search City *</span>
+        <div className="relative space-y-2 text-sm text-zinc-300">
+          <label htmlFor="city-search"><span>Search City *</span></label>
           <input
+            id="city-search"
             className={field}
             name="city"
-            list="city-options"
             value={cityQuery}
-            onChange={e => setCityQuery(e.target.value)}
-            placeholder={!selectedCountry ? "Select a country first" : cityLoading ? "Loading cities..." : "Search or enter your city"}
+            autoComplete="off"
+            onFocus={() => setCityOpen(true)}
+            onChange={e => {
+              setCityQuery(e.target.value);
+              setCityOpen(true);
+            }}
+            placeholder={!selectedCountry ? "Select a country first" : cityLoading ? "Loading cities..." : "Type first letter to search cities..."}
             disabled={!selectedCountry}
             required
           />
-          <datalist id="city-options">
-            {filteredCities.map(city => <option key={city} value={city} />)}
-          </datalist>
+          {cityOpen && selectedCountry && cityQuery.trim() && (
+            <div className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-violet-500/40 bg-[#171126] p-1 shadow-2xl">
+              {filteredCities.length ? filteredCities.map(city => (
+                <button
+                  type="button"
+                  key={city}
+                  onClick={() => {
+                    setCityQuery(city);
+                    setCityOpen(false);
+                  }}
+                  className="block w-full rounded-lg px-3 py-2.5 text-left text-white hover:bg-violet-700"
+                >
+                  {city}
+                </button>
+              )) : <p className="p-3 text-zinc-400">No matching city. You can keep typing your own city.</p>}
+            </div>
+          )}
           <span className="block text-xs text-zinc-500">
-            {cityLoading ? "Loading city list..." : "Choose a city or type your own city name."}
+            {cityLoading ? "Loading city list..." : "Choose a suggestion or type your own city name."}
           </span>
-        </label>
+        </div>
 
         <Input label="Age" name="age" type="number" placeholder="Your age" />
 
