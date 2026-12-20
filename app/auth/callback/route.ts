@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   const next =
     requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//")
       ? requestedNext
-      : "/dashboard";
+      : "/";
 
   if (code) {
     const supabase = await createClient();

@@ -72,7 +72,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
         if (error) throw error;
 
         if (data.session) {
-          window.location.href = "/dashboard";
+          window.location.href = "/";
           return;
         }
 
@@ -95,7 +95,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
           throw error;
         }
 
-        window.location.href = "/dashboard";
+        window.location.href = "/";
         return;
       }
     } catch (err) {

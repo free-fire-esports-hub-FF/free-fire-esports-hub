@@ -1,7 +1,45 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-export default async function Players(){
- const supabase=await createClient();
- const {data:players,error}=await supabase.from("players").select("id,in_game_name,player_role,experience_years,availability,location,profiles!players_user_id_fkey(display_name,country,is_verified)").order("created_at",{ascending:false}).limit(60);
- return <main className="min-h-screen bg-[#080711] px-5 py-10 text-white"><div className="mx-auto max-w-6xl"><Link href="/" className="text-violet-300">← Home</Link><h1 className="mt-8 text-4xl font-black">FIND PLAYERS</h1><p className="mt-2 text-zinc-400">Discover players from Bangladesh and around the world.</p>{error&&<p className="mt-5 rounded-xl bg-red-500/10 p-4 text-sm text-red-200">Could not load players. Check your Supabase setup and run the database schema.</p>}<div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{players?.map((p:any)=><article key={p.id} className="glass rounded-2xl p-5"><div className="flex items-center justify-between"><span className="rounded-lg bg-violet-500/15 px-3 py-2 text-xs font-black text-violet-200">{p.player_role?.toUpperCase()??"PLAYER"}</span><span className="text-[10px] font-bold text-green-300">{p.availability?.replaceAll("_"," ").toUpperCase()}</span></div><h2 className="mt-4 text-xl font-black">{p.in_game_name}</h2><p className="mt-1 text-sm text-zinc-400">{p.profiles?.display_name??"Hub Player"} · {p.profiles?.country??p.location??"Location not set"}</p><div className="mt-4 flex justify-between border-t border-white/10 pt-3 text-xs text-zinc-400"><span>{p.experience_years??0} years experience</span><span>{p.profiles?.is_verified?"✓ Verified":"Community"}</span></div></article>)}</div>{!error&&(!players||players.length===0)&&<div className="mt-8 rounded-2xl border border-white/10 p-8 text-center text-zinc-400">No player cards yet. Be the first to create one after registering.</div>}</div></main>
+import PlayerCard from "@/components/player-card";
+
+export default async function Players() {
+  const supabase = await createClient();
+
+  const { data: players, error } = await supabase
+    .from("players")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(60);
+
+  return (
+    <main className="min-h-screen bg-[#080711] px-4 py-10 text-white sm:px-6">
+      <div className="mx-auto max-w-7xl">
+        <Link href="/" className="font-bold text-violet-300">← HOME</Link>
+
+        <div className="mt-8">
+          <p className="text-xs font-black tracking-[.25em] text-fuchsia-400">SCOUT YOUR NEXT MVP</p>
+          <h1 className="mt-2 text-4xl font-black">FIND PLAYERS</h1>
+          <p className="mt-2 text-zinc-400">Discover players from Bangladesh and around the world.</p>
+        </div>
+
+        {error && (
+          <p className="mt-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
+            Could not load players: {error.message}
+          </p>
+        )}
+
+        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {players?.map((player: any) => (
+            <PlayerCard key={player.id} player={player} />
+          ))}
+        </div>
+
+        {!error && (!players || players.length === 0) && (
+          <div className="mt-8 rounded-2xl border border-violet-500/20 bg-[#100d1b] p-8 text-center text-zinc-400">
+            No player cards yet. Be the first to create one after registering.
+          </div>
+        )}
+      </div>
+    </main>
+  );
 }
