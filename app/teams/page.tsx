@@ -1,7 +1,38 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-export default async function Teams(){
- const supabase=await createClient();
- const {data:teams,error}=await supabase.from("teams").select("id,team_name,team_tag,country,region,team_level,division,recruitment_status,description").order("created_at",{ascending:false}).limit(60);
- return <main className="min-h-screen bg-[#080711] px-5 py-10 text-white"><div className="mx-auto max-w-6xl"><Link href="/" className="text-violet-300">← Home</Link><h1 className="mt-8 text-4xl font-black">FIND TEAMS</h1><p className="mt-2 text-zinc-400">Explore teams recruiting across regions and roles.</p>{error&&<p className="mt-5 rounded-xl bg-red-500/10 p-4 text-sm text-red-200">Could not load teams. Check your Supabase setup and run the database schema.</p>}<div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{teams?.map(t=><article key={t.id} className="glass rounded-2xl p-5"><div className="flex items-center gap-4"><div className="grid h-14 w-14 place-items-center rounded-xl bg-violet-500/15 font-black text-violet-200">{t.team_tag}</div><div><h2 className="font-black">{t.team_name}</h2><p className="text-xs text-zinc-500">{t.region??t.country??"Region not set"}</p></div></div><p className="mt-4 line-clamp-3 min-h-12 text-sm text-zinc-400">{t.description??"Team profile"}</p><div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs"><span className="text-zinc-400">{t.team_level??t.division??"Team"}</span><span className={t.recruitment_status==="open"?"text-green-300":"text-zinc-500"}>{t.recruitment_status==="open"?"RECRUITING":"CLOSED"}</span></div></article>)}</div>{!error&&(!teams||teams.length===0)&&<div className="mt-8 rounded-2xl border border-white/10 p-8 text-center text-zinc-400">No teams yet. Register as a team owner to create the first team.</div>}</div></main>
+import TeamCard from "@/components/team-card";
+
+export default async function Teams() {
+  const supabase = await createClient();
+  const { data: teams, error } = await supabase
+    .from("teams")
+    .select("id,team_name,team_tag,logo_url,country,region,team_level,division,recruitment_status,description")
+    .order("created_at", { ascending: false })
+    .limit(60);
+
+  return (
+    <main className="min-h-screen bg-[#080711] px-5 py-10 text-white">
+      <div className="mx-auto max-w-7xl">
+        <Link href="/" className="text-violet-300">← Home</Link>
+        <h1 className="mt-8 text-4xl font-black">FIND TEAMS</h1>
+        <p className="mt-2 text-zinc-400">Explore teams recruiting across regions and roles.</p>
+
+        {error && (
+          <p className="mt-5 rounded-xl bg-red-500/10 p-4 text-sm text-red-200">
+            Could not load teams. Check your Supabase setup and run the database schema.
+          </p>
+        )}
+
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {teams?.map(team => <TeamCard key={team.id} team={team} />)}
+        </div>
+
+        {!error && (!teams || teams.length === 0) && (
+          <div className="mt-8 rounded-2xl border border-white/10 p-8 text-center text-zinc-400">
+            No teams yet. Register as a team owner to create the first team.
+          </div>
+        )}
+      </div>
+    </main>
+  );
 }

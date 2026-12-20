@@ -1,5 +1,6 @@
 import SiteHeader from "@/components/site-header";
 import PlayerCard from "@/components/player-card";
+import TeamCard from "@/components/team-card";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { ArrowRight, Crosshair, Shield, Trophy, Users, Zap, Search, Swords, Crown, Gamepad2 } from "lucide-react";
@@ -20,7 +21,7 @@ export default async function Home() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const { data: players } = await supabase.from("players").select("*").order("created_at", { ascending: false }).limit(4);
-  const { data: teams } = await supabase.from("teams").select("id,team_name,team_tag,country,region,team_level,division,recruitment_status,description").order("created_at", { ascending: false }).limit(4);
+  const { data: teams } = await supabase.from("teams").select("id,team_name,team_tag,logo_url,country,region,team_level,division,recruitment_status,description").order("created_at", { ascending: false }).limit(4);
  return <main className="min-h-screen overflow-hidden">
   <SiteHeader />
   <section className="grid-bg relative">
@@ -49,24 +50,8 @@ export default async function Home() {
 </section><section className="bg-white/[.02] py-16" id="teams">
   <div className="mx-auto max-w-7xl px-5">
     <SectionTitle eyebrow="FIND YOUR PEOPLE" title="FEATURED TEAMS" sub="Teams recruiting players across regions and roles."/>
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {teams?.map((t: any) => (
-        <article key={t.id} className="glass rounded-2xl p-5">
-          <div className="flex items-center gap-4">
-            <div className="grid h-16 w-16 place-items-center rounded-2xl border border-violet-400/30 bg-violet-500/15 text-xl font-black text-violet-200">{t.team_tag ?? "TEAM"}</div>
-            <div>
-              <h3 className="font-black">{t.team_name}</h3>
-              <p className="text-xs text-zinc-500">{t.region ?? t.country ?? "Region not set"}</p>
-            </div>
-          </div>
-          <p className="mt-4 line-clamp-2 min-h-10 text-sm text-zinc-400">{t.description ?? "Team profile"}</p>
-          <div className="mt-5 flex items-center justify-between text-xs">
-            <span className="text-zinc-400">{t.team_level ?? t.division ?? "Team"}</span>
-            <span className={t.recruitment_status === "open" ? "rounded bg-green-500/10 px-2 py-1 text-green-300" : "rounded bg-white/5 px-2 py-1 text-zinc-400"}>{t.recruitment_status === "open" ? "RECRUITING" : "CLOSED"}</span>
-          </div>
-          <Link href="/teams" className="mt-5 block rounded-lg bg-white/5 py-2 text-center text-sm font-bold hover:bg-violet-600">View Team</Link>
-        </article>
-      ))}
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {teams?.map((team: any) => <TeamCard key={team.id} team={team} />)}
     </div>
     {!teams?.length && <p className="mt-6 text-center text-sm text-zinc-500">No team cards available yet.</p>}
     <div className="mt-7 text-center"><Link href="/teams" className="font-bold text-violet-300 hover:text-violet-200">See More Teams →</Link></div>

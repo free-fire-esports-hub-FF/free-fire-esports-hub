@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import PlayerCard from "@/components/player-card";
+import TeamCard from "@/components/team-card";
 
 export default async function TeamDashboard() {
   const supabase = await createClient();
@@ -12,7 +13,7 @@ export default async function TeamDashboard() {
 
   const { data: teams, error } = await supabase
     .from("teams")
-    .select("id,team_name,team_tag,country,region,team_level,recruitment_status,description")
+    .select("id,team_name,team_tag,logo_url,country,region,team_level,division,recruitment_status,description")
     .eq("owner_id", user.id)
     .order("created_at", { ascending: false });
 
@@ -102,47 +103,14 @@ export default async function TeamDashboard() {
             const isRecruiting = team.recruitment_status === "open";
 
             return (
-              <article key={team.id} className="group overflow-hidden rounded-3xl border border-violet-400/25 bg-[#100d1c] shadow-xl shadow-purple-950/20 transition hover:border-fuchsia-400/50">
-                <div className="relative overflow-hidden bg-gradient-to-br from-[#32145b] via-[#1b1035] to-[#100b20] p-5 sm:p-6">
-                  <div className="pointer-events-none absolute -right-8 -top-12 h-40 w-40 rounded-full bg-fuchsia-500/20 blur-3xl" />
-                  <div className="relative flex items-start gap-4">
-                    <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-fuchsia-300/30 bg-black/30 text-xl font-black text-fuchsia-200 shadow-inner shadow-fuchsia-500/10 sm:h-20 sm:w-20 sm:text-2xl">
-                      {team.team_tag || "FF"}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-md border border-violet-300/20 bg-violet-300/10 px-2 py-1 text-[9px] font-black tracking-widest text-violet-200">TEAM PROFILE</span>
-                        <span className={`rounded-md px-2 py-1 text-[9px] font-black tracking-widest ${isRecruiting ? "border border-emerald-400/20 bg-emerald-400/10 text-emerald-300" : "border border-zinc-500/20 bg-zinc-500/10 text-zinc-400"}`}>
-                          {isRecruiting ? "● RECRUITING" : "● CLOSED"}
-                        </span>
-                      </div>
-                      <h3 className="mt-2 break-words text-xl font-black sm:text-2xl">{team.team_name}</h3>
-                      <p className="mt-1 text-xs font-bold tracking-wider text-violet-200/60">{team.team_tag ? `[${team.team_tag}]` : "TEAM"} · {team.region || team.country || "LOCATION NOT SET"}</p>
-                    </div>
-                  </div>
-
-                  <p className="relative mt-5 line-clamp-2 text-sm leading-relaxed text-violet-100/65">{team.description || "Your team profile is ready. Add a description to introduce your squad."}</p>
-
-                  <div className="relative mt-5 grid grid-cols-3 gap-2">
-                    <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-                      <p className="text-[9px] font-bold tracking-wider text-violet-300/70">PLAYERS</p>
-                      <p className="mt-1 text-xl font-black">{memberCount}</p>
-                    </div>
-                    <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-                      <p className="text-[9px] font-bold tracking-wider text-violet-300/70">TEAM LEVEL</p>
-                      <p className="mt-1 truncate text-sm font-black">{team.team_level || "—"}</p>
-                    </div>
-                    <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-                      <p className="text-[9px] font-bold tracking-wider text-violet-300/70">PLAYER CARDS</p>
-                      <p className="mt-1 text-xl font-black">{cards.length}</p>
-                    </div>
-                  </div>
-
-                  <div className="relative mt-5 flex flex-wrap gap-2">
-                    <Link href={"/teams/" + team.id} className="flex-1 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-3 text-center text-xs font-black shadow-lg shadow-purple-950/30 transition hover:brightness-110">VIEW / MANAGE TEAM →</Link>
-                    <Link href={`/team-dashboard/${team.id}/players/new`} className="rounded-xl border border-fuchsia-300/30 bg-fuchsia-400/10 px-4 py-3 text-xs font-black text-fuchsia-200 transition hover:bg-fuchsia-400/20">+ ADD PLAYER</Link>
-                  </div>
-                </div>
+              <article key={team.id} className="space-y-4">
+                <TeamCard team={team} memberCount={memberCount} />
+                <Link
+                  href={`/team-dashboard/${team.id}/players/new`}
+                  className="block rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-4 py-3 text-center text-xs font-black tracking-wider text-cyan-200 transition hover:bg-cyan-400/20"
+                >
+                  + ADD PLAYER TO TEAM
+                </Link>
 
                 <div className="space-y-5 p-4 sm:p-5">
                   <section>
