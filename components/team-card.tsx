@@ -14,6 +14,37 @@ type Team = {
   description?: string | null;
 };
 
+const countryFlags: Record<string, string> = {
+  bangladesh: "🇧🇩",
+  india: "🇮🇳",
+  nepal: "🇳🇵",
+  pakistan: "🇵🇰",
+  brazil: "🇧🇷",
+  indonesia: "🇮🇩",
+  thailand: "🇹🇭",
+  malaysia: "🇲🇾",
+  singapore: "🇸🇬",
+  philippines: "🇵🇭",
+  vietnam: "🇻🇳",
+  "sri lanka": "🇱🇰",
+  "united states": "🇺🇸",
+  usa: "🇺🇸",
+  "united kingdom": "🇬🇧",
+  uk: "🇬🇧",
+  japan: "🇯🇵",
+  "south korea": "🇰🇷",
+  turkey: "🇹🇷",
+  "saudi arabia": "🇸🇦",
+  "united arab emirates": "🇦🇪",
+  uae: "🇦🇪",
+  egypt: "🇪🇬",
+};
+
+function getCountryFlag(country?: string | null) {
+  if (!country?.trim()) return null;
+  return countryFlags[country.trim().toLowerCase()] || "🌍";
+}
+
 export default function TeamCard({
   team,
   memberCount,
@@ -22,85 +53,89 @@ export default function TeamCard({
   memberCount?: number;
 }) {
   const recruiting = team.recruitment_status === "open";
+  const flag = getCountryFlag(team.country);
 
   return (
-    <article className="group relative overflow-hidden rounded-2xl border border-cyan-400/50 bg-[#050b16] shadow-[0_0_22px_rgba(34,211,238,0.10)] transition duration-300 hover:border-cyan-300 hover:shadow-[0_0_30px_rgba(34,211,238,0.22)]">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(6,182,212,0.16),transparent_55%)]" />
+    <article className="group relative isolate overflow-hidden rounded-[18px] border-2 border-cyan-400 bg-[#030711] text-white shadow-[0_0_12px_rgba(0,195,255,0.28),inset_0_0_25px_rgba(0,110,255,0.08)] transition duration-300 hover:shadow-[0_0_25px_rgba(0,195,255,0.48)]">
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_15%_20%,rgba(0,105,255,0.18),transparent_48%),radial-gradient(ellipse_at_90%_80%,rgba(0,220,255,0.13),transparent_45%)]" />
+      <div className="pointer-events-none absolute left-0 top-0 h-12 w-12 border-l-[5px] border-t-[5px] border-cyan-300/80 [clip-path:polygon(0_0,100%_0,0_100%)]" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-12 w-12 border-b-[5px] border-r-[5px] border-blue-500/80 [clip-path:polygon(100%_0,100%_100%,0_100%)]" />
 
-      <div className="relative flex gap-3 p-4 sm:gap-5 sm:p-5">
-        <div className="relative grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-cyan-300/50 bg-gradient-to-br from-cyan-950 to-[#10152b] shadow-[0_0_16px_rgba(34,211,238,0.16)] sm:h-28 sm:w-28">
-          {team.logo_url ? (
-            <Image
-              src={team.logo_url}
-              alt={`${team.team_name} logo`}
-              fill
-              sizes="112px"
-              className="object-cover"
-              unoptimized
-            />
-          ) : (
-            <span className="text-3xl font-black text-cyan-300 sm:text-4xl">
-              {(team.team_tag || "FF").slice(0, 4)}
-            </span>
-          )}
+      <div className="relative grid grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-center gap-2 p-3 sm:gap-4 sm:p-5">
+        <div className="min-w-0 text-center">
+          <div className="relative mx-auto aspect-square w-full max-w-[190px] overflow-hidden rounded-xl bg-gradient-to-br from-blue-950/70 via-[#080b19] to-cyan-950/50">
+            {team.logo_url ? (
+              <Image
+                src={team.logo_url}
+                alt={`${team.team_name} logo`}
+                fill
+                sizes="(max-width: 640px) 42vw, 190px"
+                className="object-contain p-1"
+                unoptimized
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-4xl font-black italic text-cyan-300 sm:text-6xl">
+                {(team.team_tag || "FF").slice(0, 4)}
+              </div>
+            )}
+          </div>
+          <p className="mt-2 break-words text-base font-black italic leading-none text-white [text-shadow:0_2px_8px_rgba(0,180,255,0.5)] sm:text-2xl">
+            {team.team_name}
+          </p>
+          <p className="mt-1 text-[9px] font-black italic tracking-[0.28em] text-cyan-300 sm:text-xs">
+            ESPORTS
+          </p>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[9px] font-black tracking-[0.2em] text-cyan-300 sm:text-[10px]">
-              ✦ ESPORTS TEAM
-            </span>
-            <span className={`rounded-full border px-2 py-1 text-[8px] font-black tracking-wider ${
-              recruiting
-                ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
-                : "border-zinc-500/30 bg-zinc-500/10 text-zinc-400"
-            }`}>
-              {recruiting ? "● RECRUITING" : "● CLOSED"}
-            </span>
-          </div>
-
-          <h2 className="mt-2 break-words text-lg font-black leading-tight text-white sm:text-2xl">
-            {team.team_name}
+        <div className="min-w-0 space-y-2 sm:space-y-3">
+          <h2 className="flex items-center gap-1.5 text-sm font-black uppercase leading-tight sm:gap-2 sm:text-2xl">
+            <span className="text-lg text-cyan-300 sm:text-3xl">♛</span>
+            <span className="break-words">{team.team_name}</span>
           </h2>
 
-          <p className="mt-1 inline-block rounded border border-cyan-400/30 bg-cyan-400/10 px-2 py-1 text-[10px] font-black tracking-widest text-cyan-200 sm:text-xs">
-            [{team.team_tag || "TEAM"}]
-          </p>
-
-          <p className="mt-2 text-[10px] font-bold text-zinc-400 sm:text-xs">
-            {team.country || "Country not set"}
-            {team.region ? ` · ${team.region}` : ""}
-          </p>
-        </div>
-      </div>
-
-      <div className="relative mx-4 grid grid-cols-2 gap-2 border-y border-cyan-400/15 py-3 sm:mx-5 sm:grid-cols-3">
-        <div className="rounded-lg bg-white/[0.04] p-2">
-          <p className="text-[8px] font-bold tracking-widest text-cyan-300/70">TEAM LEVEL</p>
-          <p className="mt-1 truncate text-xs font-black text-white">{team.team_level || "Not set"}</p>
-        </div>
-        <div className="rounded-lg bg-white/[0.04] p-2">
-          <p className="text-[8px] font-bold tracking-widest text-cyan-300/70">DIVISION</p>
-          <p className="mt-1 truncate text-xs font-black text-white">{team.division || "Not set"}</p>
-        </div>
-        {memberCount !== undefined && (
-          <div className="rounded-lg bg-white/[0.04] p-2">
-            <p className="text-[8px] font-bold tracking-widest text-cyan-300/70">PLAYERS</p>
-            <p className="mt-1 text-xs font-black text-white">{memberCount}</p>
+          <div className="inline-block rounded-lg border border-blue-500 bg-[#10133b]/90 px-3 py-1 text-xs font-black tracking-wider text-cyan-300 shadow-[0_0_10px_rgba(60,70,255,0.35)] sm:text-base">
+            #{team.team_tag || "TEAM"}
           </div>
-        )}
+
+          <div className="space-y-2 text-[11px] font-semibold sm:space-y-3 sm:text-base">
+            <p className="flex items-center gap-2">
+              <span className="text-base sm:text-xl">{flag || "🌍"}</span>
+              <span className="break-words">{team.country || "Country not set"}</span>
+            </p>
+            <p className="flex items-center gap-2">
+              <span className="text-base sm:text-xl">🏆</span>
+              <span>Rank: <strong>—</strong></span>
+            </p>
+            <p className="flex items-center gap-2">
+              <span className="text-base sm:text-xl">♟</span>
+              <span>Members: <strong>{memberCount ?? "—"}</strong></span>
+            </p>
+            <p className="flex items-center gap-2">
+              <span className="text-base sm:text-xl">⭐</span>
+              <span>Level: <strong>{team.team_level || "Not set"}</strong></span>
+            </p>
+          </div>
+
+          <p className={`text-[9px] font-black uppercase tracking-wider sm:text-[10px] ${
+            recruiting ? "text-emerald-300" : "text-zinc-400"
+          }`}>
+            {recruiting ? "● Recruiting" : "● Not recruiting"}
+          </p>
+        </div>
       </div>
 
-      <div className="relative p-4 pt-3 sm:px-5">
-        <p className="line-clamp-2 min-h-9 text-xs leading-relaxed text-zinc-400">
-          {team.description || "Ready to compete. Visit this team profile to learn more."}
+      <div className="relative flex min-h-14 items-center justify-between gap-3 px-3 pb-3 sm:px-5 sm:pb-5">
+        <p className="min-w-0 flex-1 break-words font-semibold italic leading-tight text-cyan-300 [text-shadow:0_0_10px_rgba(0,220,255,0.45)]">
+          <span className="line-clamp-2 text-sm sm:text-xl">
+            {team.description || "Dream Big, Play Hard"}
+          </span>
         </p>
 
         <Link
           href={`/teams/${team.id}`}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-cyan-300/60 bg-gradient-to-r from-cyan-700 to-blue-700 px-4 py-3 text-xs font-black tracking-widest text-white shadow-[0_0_16px_rgba(34,211,238,0.18)] transition hover:brightness-125"
+          className="flex shrink-0 items-center gap-2 rounded-xl border-2 border-cyan-300 bg-[#06172a] px-3 py-2.5 text-[10px] font-black text-white shadow-[0_0_12px_rgba(0,220,255,0.45),inset_0_0_10px_rgba(0,180,255,0.16)] transition hover:bg-cyan-950 sm:px-5 sm:py-3 sm:text-sm"
         >
-          VIEW TEAM <span aria-hidden="true">➜</span>
+          View Team <span className="text-base text-cyan-300">➜</span>
         </Link>
       </div>
     </article>

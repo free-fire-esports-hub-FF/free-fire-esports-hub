@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import PlayerCard from "@/components/player-card";
 import TeamCard from "@/components/team-card";
+import DeleteTeamButton from "@/components/delete-team-button";
+import RemoveTeamMemberButton from "@/components/remove-team-member-button";
 
 export default async function TeamDashboard() {
   const supabase = await createClient();
@@ -25,6 +27,14 @@ export default async function TeamDashboard() {
 
   const { data: roster, error: rosterError } = teamIds.length
     ? await supabase.from("team_roster").select("team_id,player_id,players(*)").in("team_id", teamIds)
+    : { data: [], error: null };
+
+  const { data: invitations, error: invitationsError } = teamIds.length
+    ? await supabase
+        .from("invitations")
+        .select("id,team_id,player_id,message,status,created_at,players(in_game_name,full_name)")
+        .in("team_id", teamIds)
+        .order("created_at", { ascending: false })
     : { data: [], error: null };
 
   const totalPlayers = (roster ?? []).length + (playerCards ?? []).length;
@@ -69,9 +79,9 @@ export default async function TeamDashboard() {
           </div>
         </header>
 
-        {(error || cardsError || rosterError) && (
+        {(error || cardsError || rosterError || invitationsError) && (
           <div className="mt-5 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
-            {error?.message || cardsError?.message || rosterError?.message}
+            {error?.message || cardsError?.message || rosterError?.message || invitationsError?.message}
           </div>
         )}
 
@@ -105,6 +115,59 @@ export default async function TeamDashboard() {
             return (
               <article key={team.id} className="space-y-4">
                 <TeamCard team={team} memberCount={memberCount} />
+                <DeleteTeamButton teamId={team.id} />
+
+                <section className="rounded-2xl border border-fuchsia-500/20 bg-[#120d20] p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-black tracking-widest text-fuchsia-200">TEAM INVITATIONS</h4>
+                    <span className="rounded-full bg-fuchsia-500/10 px-3 py-1 text-xs font-black text-fuchsia-300">
+                      {(invitations ?? []).filter(invitation => invitation.team_id === team.id).length}
+                    </span>
+                  </div>
+
+                  {(invitations ?? []).filter(invitation => invitation.team_id === team.id).length ? (
+                    <div className="mt-3 space-y-3">
+                      {(invitations ?? [])
+                        .filter(invitation => invitation.team_id === team.id)
+                        .map(invitation => {
+                          const invitedPlayer = Array.isArray(invitation.players)
+                            ? invitation.players[0]
+                            : invitation.players;
+
+                          return (
+                            <div key={invitation.id} className="rounded-xl border border-white/10 bg-black/20 p-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-bold text-white">
+                                  {invitedPlayer?.in_game_name || invitedPlayer?.full_name || "Player"}
+                                </p>
+                                <span className={`rounded-full px-3 py-1 text-[10px] font-black ${
+                                  invitation.status === "pending"
+                                    ? "bg-amber-500/15 text-amber-300"
+                                    : invitation.status === "accepted"
+                                      ? "bg-green-500/15 text-green-300"
+                                      : "bg-zinc-500/15 text-zinc-300"
+                                }`}>
+                                  {invitation.status.toUpperCase()}
+                                </span>
+                              </div>
+                              {invitation.message && (
+                                <p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-zinc-400">
+                                  {invitation.message}
+                                </p>
+                              )}
+                              <p className="mt-2 text-[10px] text-zinc-500">
+                                Sent: {new Date(invitation.created_at).toLocaleString()}
+                              </p>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  ) : (
+                    <p className="mt-3 rounded-xl border border-white/5 bg-black/20 p-4 text-xs text-zinc-500">
+                      No invitations sent to players yet.
+                    </p>
+                  )}
+                </section>
                 <Link
                   href={`/team-dashboard/${team.id}/players/new`}
                   className="block rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-4 py-3 text-center text-xs font-black tracking-wider text-cyan-200 transition hover:bg-cyan-400/20"
@@ -120,7 +183,12 @@ export default async function TeamDashboard() {
                     </div>
                     {joinedPlayers.length ? (
                       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {joinedPlayers.map(player => <PlayerCard key={player.id} player={player} />)}
+                        {joinedPlayers.map(player => (
+                          <div key={player.id}>
+                            <PlayerCard player={player} />
+                            <RemoveTeamMemberButton teamId={team.id} playerId={player.id} />
+                          </div>
+                        ))}
                       </div>
                     ) : (
                       <p className="mt-3 rounded-xl border border-white/5 bg-black/20 p-4 text-xs text-zinc-500">No players have joined this team yet.</p>

@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 
 import countryData from "world-countries";
 import { useEffect, useMemo, useState } from "react";
@@ -59,7 +60,7 @@ export function PlayerProfileForm({ teamId, cardId }: { teamId?: string; cardId?
         setPreview(data);
         setCountryQuery(data.country ?? "");
         setCityQuery(data.city ?? "");
-        setEditing(false);
+        setEditing(new URLSearchParams(window.location.search).get("edit") === "1");
       }
       setLoadingProfile(false);
     }
@@ -608,15 +609,30 @@ export function PlayerProfileForm({ teamId, cardId }: { teamId?: string; cardId?
   );
 }
 
+
 export function TeamProfileForm() {
+  const router = useRouter();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const countries = useMemo(
+    () => (countryData as any[])
+      .map((c) => ({
+        name: c.name?.common ?? c.cca2,
+        code: c.cca2,
+        flag: c.flag ?? "🌍",
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    []
+  );
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
     setBusy(true);
     setMessage("");
-    const fd = new FormData(e.currentTarget);
+
+    const fd = new FormData(form);
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
 
@@ -626,52 +642,194 @@ export function TeamProfileForm() {
       return;
     }
 
+    let logoUrl: string | null = null;
+    if (logoFile) {
+      const extension = logoFile.name.split(".").pop()?.toLowerCase() || "png";
+      const path = `${user.id}/${Date.now()}.${extension}`;
+      const { error: uploadError } = await supabase.storage
+        .from("team-logos")
+        .upload(path, logoFile, { upsert: true });
+
+      if (uploadError) {
+        setMessage(`Logo upload failed: ${uploadError.message}`);
+        setBusy(false);
+        return;
+      }
+
+      const { data: publicData } = supabase.storage
+        .from("team-logos")
+        .getPublicUrl(path);
+      logoUrl = publicData.publicUrl;
+    }
+
     const payload = {
       owner_id: user.id,
-      team_name: String(fd.get("team_name")),
-      team_tag: String(fd.get("team_tag")).toUpperCase(),
-      captain_name: String(fd.get("captain_name") || "") || null,
+      team_name: String(fd.get("team_name") || "").trim(),
+      team_tag: String(fd.get("team_tag") || "").trim().toUpperCase(),
+      logo_url: logoUrl,
+      captain_name: String(fd.get("captain_name") || "").trim() || null,
       country: String(fd.get("country") || "") || null,
-      region: String(fd.get("region") || "") || null,
-      division: String(fd.get("division") || "") || null,
+      region: String(fd.get("region") || "").trim() || null,
+      division: String(fd.get("division") || "").trim() || null,
       team_level: String(fd.get("team_level") || "") || null,
-      description: String(fd.get("description") || "") || null,
-      contact_method: String(fd.get("contact_method") || "") || null,
-      recruitment_status: String(fd.get("recruitment_status") || "open")
+      established_date: String(fd.get("established_date") || "") || null,
+      description: String(fd.get("description") || "").trim() || null,
+      facebook_url: String(fd.get("facebook_url") || "").trim() || null,
+      youtube_url: String(fd.get("youtube_url") || "").trim() || null,
+      contact_method: String(fd.get("contact_method") || "").trim() || null,
+      recruitment_status: String(fd.get("recruitment_status") || "open"),
+      competitive_type: String(fd.get("competitive_type") || "competitive"),
+      tournament_experience: String(fd.get("tournament_experience") || "").trim() || null,
     };
 
-    const { error } = await supabase.from("teams").insert(payload);
-    setMessage(error ? error.message : "Team created successfully!");
+    const { data, error } = await supabase
+      .from("teams")
+      .insert(payload)
+      .select("id")
+      .single();
+
     setBusy(false);
+
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+
+    form.reset();
+    setLogoFile(null);
+    router.push("/team-dashboard");
+    router.refresh();
   }
 
+  const inputClass = "w-full rounded-xl border border-cyan-400/25 bg-[#050b16] p-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-cyan-300 focus:ring-2 focus:ring-cyan-400/15";
+  const labelClass = "block space-y-2 text-xs font-bold tracking-wide text-cyan-100/90";
+
   return (
-    <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
-      <Input label="Team Name" name="team_name" required />
-      <Input label="Team Tag (unique)" name="team_tag" required />
-      <Input label="Team Captain" name="captain_name" />
-      <Input label="Country" name="country" />
-      <Input label="Region" name="region" />
-      <Input label="Division" name="division" />
-      <Input label="Team Level" name="team_level" />
-      <Input label="Contact" name="contact_method" />
-      <label className="block space-y-2 text-sm text-zinc-300">
-        Recruitment Status
-        <select name="recruitment_status" className={field}>
-          <option value="open">Open</option>
-          <option value="closed">Closed</option>
-        </select>
-      </label>
-      <label className="block space-y-2 text-sm text-zinc-300 sm:col-span-2">
-        Team Description
-        <textarea name="description" rows={4} className={field} />
-      </label>
-      <div className="sm:col-span-2">
-        {message && <p role="status" className="mb-3 rounded-xl bg-violet-500/10 p-3 text-sm">{message}</p>}
-        <button disabled={busy} className="rounded-xl bg-violet-600 px-6 py-3 font-black disabled:opacity-50">
-          {busy ? "SAVING..." : "CREATE TEAM"}
-        </button>
+    <form onSubmit={save} className="space-y-6">
+      <div className="rounded-2xl border border-cyan-400/40 bg-[#050b16] p-4 shadow-[0_0_22px_rgba(34,211,238,0.08)] sm:p-6">
+        <p className="mb-1 text-[10px] font-black tracking-[0.25em] text-cyan-300">01 / TEAM IDENTITY</p>
+        <h2 className="mb-5 text-xl font-black text-white">Team Information</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className={labelClass}>TEAM NAME *
+            <input className={inputClass} name="team_name" placeholder="Enter team name" required />
+          </label>
+          <label className={labelClass}>TEAM TAG *
+            <input className={inputClass} name="team_tag" placeholder="Example: DXT" maxLength={12} required />
+          </label>
+          <label className={`${labelClass} sm:col-span-2`}>
+            TEAM LOGO UPLOAD
+            <input
+              className={inputClass}
+              type="file"
+              accept="image/*"
+              onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)}
+            />
+            <span className="text-[10px] font-normal text-zinc-500">
+              Choose your team logo from Gallery or Files. Image files only.
+            </span>
+            {logoFile && (
+              <span className="block text-xs text-cyan-300">
+                Selected: {logoFile.name}
+              </span>
+            )}
+          </label>
+          <label className={labelClass}>TEAM CAPTAIN
+            <input className={inputClass} name="captain_name" placeholder="Captain name" />
+          </label>
+          <label className={labelClass}>ESTABLISHED DATE
+            <input className={inputClass} name="established_date" type="date" />
+          </label>
+          <label className={`${labelClass} sm:col-span-2`}>TEAM DESCRIPTION
+            <textarea className={inputClass} name="description" rows={4} placeholder="Tell everyone about your team..." />
+          </label>
+        </div>
       </div>
+
+      <div className="rounded-2xl border border-cyan-400/40 bg-[#050b16] p-4 shadow-[0_0_22px_rgba(34,211,238,0.08)] sm:p-6">
+        <p className="mb-1 text-[10px] font-black tracking-[0.25em] text-cyan-300">02 / LOCATION</p>
+        <h2 className="mb-5 text-xl font-black text-white">Country & Region</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className={labelClass}>COUNTRY *
+            <select className={inputClass} name="country" defaultValue="" required>
+              <option value="" disabled>Select your country</option>
+              {countries.map((c) => (
+                <option key={c.code} value={c.name}>{c.flag} {c.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className={labelClass}>REGION
+            <input className={inputClass} name="region" placeholder="State / Region" />
+          </label>
+          <label className={labelClass}>DIVISION
+            <input className={inputClass} name="division" placeholder="Division / League" />
+          </label>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-cyan-400/40 bg-[#050b16] p-4 shadow-[0_0_22px_rgba(34,211,238,0.08)] sm:p-6">
+        <p className="mb-1 text-[10px] font-black tracking-[0.25em] text-cyan-300">03 / COMPETITIVE PROFILE</p>
+        <h2 className="mb-5 text-xl font-black text-white">Esports Details</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className={labelClass}>TEAM LEVEL
+            <select className={inputClass} name="team_level" defaultValue="">
+              <option value="">Select team level</option>
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+              <option value="Professional">Professional</option>
+            </select>
+          </label>
+          <label className={labelClass}>COMPETITIVE TYPE
+            <select className={inputClass} name="competitive_type" defaultValue="competitive">
+              <option value="competitive">Competitive</option>
+              <option value="casual">Casual</option>
+              <option value="semi-professional">Semi-Professional</option>
+              <option value="professional">Professional</option>
+            </select>
+          </label>
+          <label className={`${labelClass} sm:col-span-2`}>TOURNAMENT EXPERIENCE
+            <textarea className={inputClass} name="tournament_experience" rows={3} placeholder="Describe tournaments and experience..." />
+          </label>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-cyan-400/40 bg-[#050b16] p-4 shadow-[0_0_22px_rgba(34,211,238,0.08)] sm:p-6">
+        <p className="mb-1 text-[10px] font-black tracking-[0.25em] text-cyan-300">04 / RECRUITMENT</p>
+        <h2 className="mb-5 text-xl font-black text-white">Recruitment Settings</h2>
+        <label className={labelClass}>RECRUITMENT STATUS
+          <select className={inputClass} name="recruitment_status" defaultValue="open">
+            <option value="open">Open — Recruiting Players</option>
+            <option value="closed">Closed — Not Recruiting</option>
+          </select>
+        </label>
+        <p className="mt-2 text-xs text-zinc-500">You can change recruitment status later from your team settings.</p>
+      </div>
+
+      <div className="rounded-2xl border border-cyan-400/40 bg-[#050b16] p-4 shadow-[0_0_22px_rgba(34,211,238,0.08)] sm:p-6">
+        <p className="mb-1 text-[10px] font-black tracking-[0.25em] text-cyan-300">05 / SOCIAL & CONTACT</p>
+        <h2 className="mb-5 text-xl font-black text-white">Connect With Your Team</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className={labelClass}>FACEBOOK PAGE
+            <input className={inputClass} name="facebook_url" type="url" placeholder="https://facebook.com/..." />
+          </label>
+          <label className={labelClass}>YOUTUBE CHANNEL
+            <input className={inputClass} name="youtube_url" type="url" placeholder="https://youtube.com/..." />
+          </label>
+          <label className={`${labelClass} sm:col-span-2`}>CONTACT METHOD
+            <input className={inputClass} name="contact_method" placeholder="Discord username / WhatsApp / other contact" />
+          </label>
+        </div>
+      </div>
+
+      {message && (
+        <p role="status" className="rounded-xl border border-cyan-400/30 bg-cyan-400/10 p-4 text-sm text-cyan-100">
+          {message}
+        </p>
+      )}
+
+      <button disabled={busy} className="w-full rounded-xl border-2 border-cyan-300 bg-gradient-to-r from-cyan-700 to-blue-700 px-6 py-4 text-sm font-black tracking-[0.2em] text-white shadow-[0_0_20px_rgba(34,211,238,0.25)] transition hover:brightness-125 disabled:opacity-50">
+        {busy ? "CREATING TEAM..." : "✦ CREATE YOUR TEAM ✦"}
+      </button>
     </form>
   );
 }

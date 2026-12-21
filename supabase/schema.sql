@@ -229,3 +229,143 @@ end; $$;
 create trigger on_auth_user_created
 after insert on auth.users
 for each row execute procedure public.handle_new_user();
+
+-- Allow team owners to notify only players they have invited.
+create policy "Team owners notify invited players"
+on public.notifications
+for insert
+with check (
+  type = 'team_invitation'
+  and exists (
+    select 1
+    from public.players p
+    join public.invitations i on i.player_id = p.id
+    join public.teams t on t.id = i.team_id
+    where p.user_id = notifications.user_id
+      and t.owner_id = auth.uid()
+      and i.status = 'pending'
+  )
+);
+
+-- Securely accept or reject a team invitation as the invited player.
+create or replace function public.respond_to_team_invitation(
+  p_invitation_id uuid,
+  p_decision text
+)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_player_id uuid;
+  v_team_id uuid;
+  v_user_id uuid;
+  v_current_team_id uuid;
+  v_player_role public.player_role;
+  v_status public.application_status;
+begin
+  if auth.uid() is null then
+    raise exception 'Please log in first.';
+  end if;
+
+  if p_decision not in ('accepted', 'rejected') then
+    raise exception 'Invalid invitation decision.';
+  end if;
+
+  select i.player_id, i.team_id, i.status,
+         p.user_id, p.current_team_id, p.player_role
+  into v_player_id, v_team_id, v_status,
+       v_user_id, v_current_team_id, v_player_role
+  from public.invitations i
+  join public.players p on p.id = i.player_id
+  where i.id = p_invitation_id
+  for update of i, p;
+
+  if not found or v_user_id <> auth.uid() then
+    raise exception 'Invitation not found or permission denied.';
+  end if;
+
+  if v_status <> 'pending' then
+    raise exception 'This invitation has already been answered.';
+  end if;
+
+  if p_decision = 'rejected' then
+    update public.invitations
+    set status = 'rejected'
+    where id = p_invitation_id;
+
+    return 'rejected';
+  end if;
+
+  if v_current_team_id is not null then
+    raise exception 'You are already a member of a team.';
+  end if;
+
+  if exists (
+    select 1 from public.team_roster
+    where player_id = v_player_id
+  ) then
+    raise exception 'You are already listed in a team roster.';
+  end if;
+
+  update public.players
+  set current_team_id = v_team_id
+  where id = v_player_id;
+
+  insert into public.team_roster (team_id, player_id, roster_role)
+  values (v_team_id, v_player_id, v_player_role);
+
+  update public.invitations
+  set status = 'accepted'
+  where id = p_invitation_id;
+
+  return 'accepted';
+end;
+$$;
+
+revoke all on function public.respond_to_team_invitation(uuid, text) from public;
+grant execute on function public.respond_to_team_invitation(uuid, text) to authenticated;
+
+-- Remove a player from a team without deleting their Player Card.
+create or replace function public.remove_team_member(
+  p_team_id uuid,
+  p_player_id uuid
+)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Please log in first.';
+  end if;
+
+  if not exists (
+    select 1 from public.teams
+    where id = p_team_id
+      and owner_id = auth.uid()
+  ) then
+    raise exception 'Permission denied.';
+  end if;
+
+  update public.players
+  set current_team_id = null
+  where id = p_player_id
+    and current_team_id = p_team_id;
+
+  if not found then
+    raise exception 'Player is not a member of this team.';
+  end if;
+
+  delete from public.team_roster
+  where team_id = p_team_id
+    and player_id = p_player_id;
+
+  return 'success';
+end;
+$$;
+
+revoke all on function public.remove_team_member(uuid, uuid) from public;
+grant execute on function public.remove_team_member(uuid, uuid) to authenticated;

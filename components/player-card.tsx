@@ -52,7 +52,7 @@ export default function PlayerCard({ player, isOwner = false, profileHref, editH
         </div>
         <div className="flex flex-wrap justify-center gap-3">
           {profileHref !== "" && <Link href={profileHref || ("/players/" + player.id)} className="rounded-xl border border-violet-400 px-4 py-3 text-center text-xs font-black text-white">VIEW FULL PROFILE</Link>}
-          {(isOwner || editHref) && <Link href={editHref || "/create-player"} className="rounded-xl bg-gradient-to-r from-violet-700 to-fuchsia-600 px-6 py-3 text-xs font-black text-white">EDIT PLAYER CARD</Link>}
+          {(isOwner || editHref) && <a href={editHref || "/create-player?edit=1"} className="rounded-xl bg-gradient-to-r from-violet-700 to-fuchsia-600 px-6 py-3 text-xs font-black text-white">EDIT PLAYER CARD</a>}
         </div>
       </div>
     </section>

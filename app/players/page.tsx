@@ -8,6 +8,7 @@ export default async function Players() {
   const { data: players, error } = await supabase
     .from("players")
     .select("*")
+    .is("current_team_id", null)
     .order("created_at", { ascending: false })
     .limit(60);
 

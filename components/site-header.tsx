@@ -57,12 +57,10 @@ export default function SiteHeader() {
 
   const teamLinks = [
     { label: "Home", href: "/", icon: Home },
-    { label: "Create My Team Card", href: "/create-team", icon: Shield },
     { label: "My Team Profile", href: "/my-team", icon: ClipboardList },
     { label: "Find Players", href: "/players", icon: Users },
     { label: "Find Teams", href: "/teams", icon: Search },
     { label: "Tournaments & Rankings", href: "/#tournaments", icon: Trophy },
-    { label: "Recruit Players", href: "/players", icon: UserRoundPlus },
     { label: "Notifications", href: "/notifications", icon: Bell },
     { label: "Team Settings", href: "/team-settings", icon: Settings },
   ];
